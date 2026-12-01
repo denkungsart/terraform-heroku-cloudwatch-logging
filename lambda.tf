@@ -46,7 +46,7 @@ module "heroku_logs_lambda" {
   function_name = local.lambda_function_name
   description   = "Lambda function for ingesting Heroku logs, forwarding raw logs to Firehose for S3 archival and to CloudWatch Logs for real-time analysis"
   handler       = "lambda_heroku_logs_index.handler"
-  runtime       = "nodejs22.x"
+  runtime       = "nodejs26.x"
 
   create_package         = false
   local_existing_package = data.archive_file.heroku_logs_lambda.output_path
