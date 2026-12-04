@@ -83,6 +83,21 @@ locals {
       metric_namespace = "${local.namespace_prefix}/Puma"
     }
 
+    # Probing for a memory corruption bug, such as an exploit attempt against
+    # a C extension or Ruby itself, crashes processes before it succeeds.
+    # Ruby reports a fatal signal with a "[BUG]" line and aborts, glibc
+    # reports heap corruption before aborting, and Heroku logs the exit status
+    # (128 + signal: SIGILL, SIGABRT, SIGBUS, SIGFPE, SIGSEGV) and the crash.
+    # A Puma worker that dies this way is replaced without the dyno crashing,
+    # so only its "[BUG]" line shows it. Deploys and dyno cycling exit with 143
+    # (SIGTERM); R15 memory kills exit with 137 and also crash the dyno.
+    process_crash = {
+      filter_name      = "${var.app_name}_ProcessCrash"
+      pattern          = "?\"[BUG]\" ?\"Process exited with status 132\" ?\"Process exited with status 134\" ?\"Process exited with status 135\" ?\"Process exited with status 136\" ?\"Process exited with status 139\" ?\"State changed from up to crashed\" ?\"double free or corruption\" ?\"free(): invalid\" ?\"malloc(): \" ?\"corrupted size vs. prev_size\" ?\"stack smashing detected\""
+      metric_name      = "ProcessCrash"
+      metric_namespace = "${local.namespace_prefix}/Runtime"
+    }
+
     postgres_race_condition = {
       filter_name      = "${var.app_name}_PostgresRaceCondition"
       pattern          = "\"undefined method 'key?' for nil\""
