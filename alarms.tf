@@ -83,6 +83,29 @@ locals {
       metric_namespace = "${local.namespace_prefix}/Puma"
     }
 
+    # Probing for a memory corruption bug, such as an exploit attempt against
+    # a C extension or Ruby itself, crashes processes before it succeeds.
+    # Heroku logs the exit status of a dyno's main process, 128 + the signal
+    # (SIGILL, SIGABRT, SIGBUS, SIGFPE, SIGSEGV). Puma replaces a worker that
+    # dies by a signal without the dyno crashing, so the apps' config/puma.rb
+    # logs "Puma worker died by SIGSEGV (worker 0, PID 48)". Both patterns
+    # match by position, so a request or parameter with these words doesn't
+    # count. Deploys and dyno cycling exit with 143 (SIGTERM), and R15 memory
+    # kills with 137, which the runtime error filter counts.
+    process_crash = {
+      filter_name      = "${var.app_name}_ProcessCrash"
+      pattern          = "[timestamp, host, source=heroku, dyno, msgid, w1=Process, w2=exited, w3=with, w4=status, code=132 || code=134 || code=135 || code=136 || code=139]"
+      metric_name      = "ProcessCrash"
+      metric_namespace = "${local.namespace_prefix}/Runtime"
+    }
+
+    puma_worker_crash = {
+      filter_name      = "${var.app_name}_PumaWorkerCrash"
+      pattern          = "[timestamp, host, source=app, dyno, msgid, w1=Puma, w2=worker, w3=died, w4=by, signal=SIGILL || signal=SIGABRT || signal=SIGBUS || signal=SIGFPE || signal=SIGSEGV, ...]"
+      metric_name      = "ProcessCrash"
+      metric_namespace = "${local.namespace_prefix}/Runtime"
+    }
+
     postgres_race_condition = {
       filter_name      = "${var.app_name}_PostgresRaceCondition"
       pattern          = "\"undefined method 'key?' for nil\""
