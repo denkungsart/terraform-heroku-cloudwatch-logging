@@ -85,15 +85,23 @@ locals {
 
     # Probing for a memory corruption bug, such as an exploit attempt against
     # a C extension or Ruby itself, crashes processes before it succeeds.
-    # Ruby reports a fatal signal with a "[BUG]" line and aborts, glibc
-    # reports heap corruption before aborting, and Heroku logs the exit status
-    # (128 + signal: SIGILL, SIGABRT, SIGBUS, SIGFPE, SIGSEGV) and the crash.
-    # A Puma worker that dies this way is replaced without the dyno crashing,
-    # so only its "[BUG]" line shows it. Deploys and dyno cycling exit with 143
-    # (SIGTERM); R15 memory kills exit with 137 and also crash the dyno.
+    # Heroku logs the exit status of a dyno's main process, 128 + the signal
+    # (SIGILL, SIGABRT, SIGBUS, SIGFPE, SIGSEGV). Puma replaces a worker that
+    # dies by a signal without the dyno crashing, so the apps' config/puma.rb
+    # logs "Puma worker died by SIGSEGV (worker 0, PID 48)". Both patterns
+    # match by position, so a request or parameter with these words doesn't
+    # count. Deploys and dyno cycling exit with 143 (SIGTERM), and R15 memory
+    # kills with 137, which the runtime error filter counts.
     process_crash = {
       filter_name      = "${var.app_name}_ProcessCrash"
-      pattern          = "?\"[BUG]\" ?\"Process exited with status 132\" ?\"Process exited with status 134\" ?\"Process exited with status 135\" ?\"Process exited with status 136\" ?\"Process exited with status 139\" ?\"State changed from up to crashed\" ?\"double free or corruption\" ?\"free(): invalid\" ?\"malloc(): \" ?\"corrupted size vs. prev_size\" ?\"stack smashing detected\""
+      pattern          = "[timestamp, host, source=heroku, dyno, msgid, w1=Process, w2=exited, w3=with, w4=status, code=132 || code=134 || code=135 || code=136 || code=139]"
+      metric_name      = "ProcessCrash"
+      metric_namespace = "${local.namespace_prefix}/Runtime"
+    }
+
+    puma_worker_crash = {
+      filter_name      = "${var.app_name}_PumaWorkerCrash"
+      pattern          = "[timestamp, host, source=app, dyno, msgid, w1=Puma, w2=worker, w3=died, w4=by, signal=SIGILL || signal=SIGABRT || signal=SIGBUS || signal=SIGFPE || signal=SIGSEGV, ...]"
       metric_name      = "ProcessCrash"
       metric_namespace = "${local.namespace_prefix}/Runtime"
     }
