@@ -86,7 +86,7 @@ variable "observability_sink_arns" {
 
 variable "redis_metrics_addon_names" {
   type        = list(string)
-  description = "Names of the Heroku Redis add-ons whose samples are published as Heroku/Redis CloudWatch metrics, e.g. the primary Redis but not a cache. Each add-on is billed as two custom metrics. Defaults to [], which publishes none."
+  description = "Names of the primary Heroku Redis add-ons, e.g. the one holding Sidekiq but not a cache. Their samples are published as Heroku/Redis CloudWatch metrics, billed as two custom metrics per add-on, and only their used_memory_over_limit lines count as UsedMemoryOverLimit. Defaults to [], which publishes and counts none."
   default     = []
 }
 

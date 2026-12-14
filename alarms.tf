@@ -5,14 +5,19 @@
 locals {
   namespace_prefix = "Heroku/${local.metrics_app_name}"
 
-  log_metric_filters = {
-    used_memory_over_limit = {
-      filter_name      = "${var.app_name}_used_memory_over_limit"
-      pattern          = "used_memory_over_limit"
+  # Heroku logs used_memory_over_limit for every Redis add-on near its
+  # maxmemory. Only the primary ones in redis_metrics_addon_names count: a
+  # cache that fills up evicts keys, which is how a cache works.
+  used_memory_over_limit_filters = {
+    for addon in var.redis_metrics_addon_names : "used_memory_over_limit_${addon}" => {
+      filter_name      = "${var.app_name}_used_memory_over_limit_${addon}"
+      pattern          = "\"used_memory_over_limit\" \"addon=${addon}\""
       metric_name      = "UsedMemoryOverLimit"
       metric_namespace = "${local.namespace_prefix}/Redis"
     }
+  }
 
+  log_metric_filters = merge(local.used_memory_over_limit_filters, {
     redis_command_error = {
       filter_name      = "${var.app_name}_RedisCommandError"
       pattern          = "?\"Redis::CommandError\" ?\"redis critical\""
@@ -112,7 +117,7 @@ locals {
       metric_name      = "PostgresRaceCondition"
       metric_namespace = "${local.namespace_prefix}/PostgresRaceCondition"
     }
-  }
+  })
 }
 
 resource "aws_cloudwatch_log_metric_filter" "log_alarm" {
