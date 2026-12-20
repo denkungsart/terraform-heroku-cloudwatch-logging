@@ -79,6 +79,17 @@ locals {
       metric_namespace = "${local.namespace_prefix}/Security"
     }
 
+    # Sign-ins the apps' sign_in/ip and api_sign_in/ip throttles answer with
+    # 429 never reach Devise. Counting them too keeps guessing from one
+    # address in the metric: otherwise the throttle would hide all but its
+    # first 30 attempts every 5 minutes.
+    failed_sign_in_throttled = {
+      filter_name      = "${var.app_name}_FailedSignInThrottled"
+      pattern          = "\"Rack::Attack throttle\" \"sign_in/ip\""
+      metric_name      = "FailedSignIn"
+      metric_namespace = "${local.namespace_prefix}/Security"
+    }
+
     api_401_unauthorized = {
       filter_name      = "${var.app_name}_Api401Unauthorized"
       pattern          = "\"/api/v1\" \"status=401\""
