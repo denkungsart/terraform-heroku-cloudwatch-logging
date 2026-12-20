@@ -66,6 +66,19 @@ locals {
       metric_namespace = "${local.namespace_prefix}/Security"
     }
 
+    # A sign-in that Devise rejects, for a wrong address or password or a
+    # locked or unconfirmed account, throws to Warden, which lograge logs as
+    # SessionsController#create with status 0. Successful sign-ins, the 2FA
+    # prompt and wrong 2FA codes are logged with their response's status.
+    # The per-IP throttle doesn't stop credential stuffing spread over many
+    # addresses, but their failures add up here.
+    failed_sign_in = {
+      filter_name      = "${var.app_name}_FailedSignIn"
+      pattern          = "\"controller=SessionsController action=create status=0\""
+      metric_name      = "FailedSignIn"
+      metric_namespace = "${local.namespace_prefix}/Security"
+    }
+
     api_401_unauthorized = {
       filter_name      = "${var.app_name}_Api401Unauthorized"
       pattern          = "\"/api/v1\" \"status=401\""
