@@ -28,7 +28,7 @@ The lists live in `POSTGRES_SAMPLE_METRICS` and `REDIS_SAMPLE_METRICS` in the La
 
 Set `observability_sink_arns` to the CloudWatch cross-account observability sinks of the monitoring account, keyed by region, to link this account's metrics to the sink in the provider's region. The link shares metrics only, not the log contents. The sinks and the Grafana workspace that reads them are managed separately, in the monitoring account.
 
-The `HerokuMetricsMissing` alarm emails when no router metrics arrive for 30 minutes, which means the drain, the Lambda or metric publishing is broken. The Lambda logs its errors to `/aws/lambda/<function name>` (30 days retention).
+The `HerokuMetricsMissing` alarm emails when no router metrics arrive for 30 minutes, which means the drain, the Lambda or metric publishing is broken. Set `router_metrics_expected = false` for an app whose domains no longer point to Heroku: its router has no requests then. The Lambda logs its errors to `/aws/lambda/<function name>` (30 days retention).
 
 ## Linking other regions
 

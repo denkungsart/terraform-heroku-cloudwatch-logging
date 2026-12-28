@@ -180,6 +180,7 @@ resource "aws_cloudwatch_metric_alarm" "heroku_metrics_missing_alarm" {
   alarm_actions       = [aws_sns_topic.heroku_alerts.arn]
   ok_actions          = [aws_sns_topic.heroku_alerts.arn]
   treat_missing_data  = "breaching"
+  actions_enabled     = var.router_metrics_expected
 }
 
 moved {

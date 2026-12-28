@@ -66,6 +66,12 @@ variable "metrics_app_name" {
   default     = null
 }
 
+variable "router_metrics_expected" {
+  type        = bool
+  description = "Whether the HerokuMetricsMissing alarm sends emails. Set it to false for an app whose domains no longer point to Heroku, as its router then has no requests to log."
+  default     = true
+}
+
 variable "log_bucket_arn" {
   type        = string
   description = "ARN of the S3 bucket used for raw Heroku log archival."
